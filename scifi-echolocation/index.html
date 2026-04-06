@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project Bismaya - Distributed Spatial Sensing</title>
+    <meta name="description" content="Advanced echolocation network visualization system for spatial analysis and environment mapping">
+    <meta name="author" content="Project Bismaya">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <!-- ==================== HEADER ==================== -->
+    <header>
+        <div class="header-left">
+            <div class="title-wrapper">
+                <h1>PROJECT:</h1>
+                <span class="project-name">BISMAYA</span>
+            </div>
+            <div class="subtitle">DISTRIBUTED SPATIAL SENSING SYSTEM • ECHOLOCATION NETWORK v2.0</div>
+        </div>
+        <div class="header-right">
+            <div class="status-indicator">
+                <div class="status-dot" id="statusDot"></div>
+                <span class="status-text" id="statusText">SYSTEM READY</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN CONTAINER ==================== -->
+    <div class="container">
+        
+        <!-- ==================== SIDEBAR ==================== -->
+        <div class="sidebar">
+            
+            <!-- Controls Section -->
+            <div class="sidebar-section">
+                <div class="section-title">CONTROL PANEL</div>
+                <div class="controls-grid">
+                    <button class="btn primary" id="scanBtn">INITIATE PING</button>
+                    <button class="btn" id="analyzeBtn">ANALYZE ENV</button>
+                    <button class="btn secondary" id="clearBtn">CLEAR DATA</button>
+                    <button class="btn secondary" id="resetBtn">RESET ALL</button>
+                </div>
+            </div>
+            
+            <!-- Stats Section -->
+            <div class="sidebar-section">
+                <div class="section-title">SCAN STATISTICS</div>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-label">DISTANCE</div>
+                        <div class="stat-value" id="statDistance">--</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">TRAVEL TIME</div>
+                        <div class="stat-value" id="statTime">--</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">ACCURACY</div>
+                        <div class="stat-value highlight" id="statAccuracy">--</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">SIGNAL</div>
+                        <div class="stat-value" id="statSignal">--</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Node List Section -->
+            <div class="sidebar-section">
+                <div class="section-title">ACTIVE NODES</div>
+                <div class="node-list" id="nodeList">
+                    <!-- Nodes will be populated by JavaScript -->
+                </div>
+            </div>
+            
+            <!-- System Log Section -->
+            <div class="sidebar-section">
+                <div class="section-title">SYSTEM LOG</div>
+                <div class="status-panel">
+                    <div class="log-header">
+                        <span>LIVE FEED</span>
+                        <div class="log-live-indicator">
+                            <div class="log-live-dot"></div>
+                            <span>ACTIVE</span>
+                        </div>
+                    </div>
+                    <div class="log-content" id="logs">
+                        <!-- Logs will be populated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- ==================== CANVAS AREA ==================== -->
+        <div class="canvas-container">
+            <canvas id="radarCanvas"></canvas>
+            
+            <!-- Canvas Overlay Elements -->
+            <div class="canvas-overlay">
+                <div class="corner-bracket top-left"></div>
+                <div class="corner-bracket top-right"></div>
+                <div class="corner-bracket bottom-left"></div>
+                <div class="corner-bracket bottom-right"></div>
+            </div>
+            
+            <!-- Environment Info Panel -->
+            <div class="environment-panel">
+                <div class="env-title">ENVIRONMENT DATA</div>
+                <div class="env-item">
+                    <span class="env-label">TYPE:</span>
+                    <span class="env-value" id="envType">UNKNOWN</span>
+                </div>
+                <div class="env-item">
+                    <span class="env-label">SIZE:</span>
+                    <span class="env-value" id="envSize">--</span>
+                </div>
+                <div class="env-item">
+                    <span class="env-label">NODES:</span>
+                    <span class="env-value" id="envNodes">4</span>
+                </div>
+                <div class="env-item">
+                    <span class="env-label">CONF:</span>
+                    <span class="env-value" id="envAccuracy">--</span>
+                </div>
+            </div>
+            
+            <!-- Target Coordinates Display -->
+            <div class="coordinates-display">
+                <div class="coord-label">TARGET POSITION</div>
+                <div class="coord-value" id="targetCoords">[0.00, 0.00]</div>
+            </div>
+            
+            <!-- Instructions -->
+            <div class="instructions">DRAG THE RED TARGET TO REPOSITION • CLICK INITIATE PING TO SCAN</div>
+        </div>
+    </div>
+
+    <!-- ==================== JAVASCRIPT ==================== -->
+    <script src="app.js"></script>
+</body>
+</html>

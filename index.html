@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real-Time Black Hole</title>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #000; color: white; font-family: sans-serif; }
+        canvas { display: block; width: 100vw; height: 100vh; position: absolute; top: 0; left: 0; }
+        #ui {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(15, 23, 42, 0.8);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.1);
+            backdrop-filter: blur(8px);
+            z-index: 10;
+            pointer-events: none; /* Let mouse clicks pass through to canvas */
+        }
+    </style>
+</head>
+<body>
+
+    <div id="ui">
+        <h1 style="margin: 0 0 5px 0; font-size: 1.2rem; color: #60a5fa;">Real-Time Lensing</h1>
+        <p style="margin: 0; font-size: 0.85rem; color: #cbd5e1;">Click and drag your mouse to orbit the camera!</p>
+        <p style="margin: 10px 0 0 0; font-size: 0.75rem; color: #94a3b8;">Notice how the disk is actually flat, <br>but gravity bends the back over the top.</p>
+    </div>
+
+    <canvas id="glcanvas"></canvas>
+
+    <!-- Vertex Shader: Just draws a flat rectangle over the whole screen -->
+    <script id="vertex-shader" type="x-shader/x-vertex">
+        attribute vec2 position;
+        void main() {
+            gl_Position = vec4(position, 0.0, 1.0);
+        }
+    </script>
+
+    <!-- Fragment Shader: The actual physics and raymarching engine -->
+    <script id="fragment-shader" type="x-shader/x-fragment">
+        precision highp float;
+
+        uniform vec2 u_resolution;
+        uniform float u_time;
+        uniform vec2 u_mouse;
+
+        // Black Hole parameters
+        const float MASS = 1.0;
+        const float EVENT_HORIZON = 1.0; // r_s = 2GM/c^2 (simplified to 1.0)
+        
+        // Accretion disk parameters
+        const float DISK_INNER = 2.5;
+        const float DISK_OUTER = 6.0;
+
+        // 3D Noise function for the disk texture
+        float hash(vec2 p) {
+            p  = fract(p * vec2(5.3983, 5.4427));
+            p += dot(p.yx, p.xy + vec2(21.5351, 14.3137));
+            return fract(p.x * p.y * 95.4337);
+        }
+
+        float noise(vec2 p) {
+            vec2 i = floor(p);
+            vec2 f = fract(p);
+            vec2 u = f * f * (3.0 - 2.0 * f);
+            return mix(mix(hash(i + vec2(0.0,0.0)), hash(i + vec2(1.0,0.0)), u.x),
+                       mix(hash(i + vec2(0.0,1.0)), hash(i + vec2(1.0,1.0)), u.x), u.y);
+        }
+
+        // FBM (Fractal Brownian Motion) for the swirling gas look
+        float fbm(vec2 p) {
+            float value = 0.0;
+            float amplitude = 0.5;
+            for(int i = 0; i < 5; i++) {
+                value += amplitude * noise(p);
+                p *= 2.0;
+                amplitude *= 0.5;
+            }
+            return value;
+        }
+
+        // Camera rotation matrix
+        mat2 rot(float a) {
+            float s = sin(a), c = cos(a);
+            return mat2(c, -s, s, c);
+        }
+
+        void main() {
+            // Normalize screen coordinates
+            vec2 uv = (gl_FragCoord.xy - 0.5 * u_resolution.xy) / u_resolution.y;
+
+            // Mouse interaction for camera
+            vec2 mouse = u_mouse / u_resolution.xy;
+            if (u_mouse.x == 0.0) mouse = vec2(0.5, 0.4); // default position
+
+            // Setup Camera
+            vec3 ro = vec3(0.0, 0.0, -12.0); // Ray origin (camera position)
+            vec3 rd = normalize(vec3(uv, 1.0)); // Ray direction
+
+            // Rotate camera based on mouse
+            float rotX = (mouse.y - 0.5) * 3.14;
+            float rotY = (mouse.x - 0.5) * 6.28;
+            
+            ro.yz *= rot(rotX);
+            rd.yz *= rot(rotX);
+            ro.xz *= rot(rotY);
+            rd.xz *= rot(rotY);
+
+            vec3 col = vec3(0.0); // Output color
+            
+            // Raymarching variables
+            float dt = 0.15; // Step size
+            vec3 p = ro;
+            vec3 dir = rd;
+            
+            float diskGlow = 0.0;
+
+            // The physics loop
+            for(int i = 0; i < 300; i++) {
+                float r2 = dot(p, p);
+                float r = sqrt(r2);
+
+                // 1. Did we hit the event horizon?
+                if (r < EVENT_HORIZON) {
+                    break; // Absorbed. Color stays black.
+                }
+
+                // 2. Calculate Gravity (bending the ray)
+                // Force pulls towards center (0,0,0)
+                vec3 gravityDir = -p / r; 
+                // Newton's inverse square law approximation for lensing
+                float force = (MASS * 1.5) / r2; 
+                
+                // Update ray direction (bend it!)
+                dir = normalize(dir + gravityDir * force * dt);
+
+                // Store previous position to check if we cross the disk plane
+                vec3 prevP = p;
+                p += dir * dt;
+
+                // 3. Render the Accretion Disk
+                // The disk is perfectly flat on the XZ plane (where Y = 0)
+                // If our ray's Y crosses 0, we hit the disk!
+                if (prevP.y * p.y < 0.0) {
+                    // Calculate exact hit point on the XZ plane
+                    float t = -prevP.y / dir.y;
+                    vec3 hitP = prevP + dir * t;
+                    float distFromCenter = length(hitP.xz);
+
+                    // Check if we are inside the disk's radius
+                    if (distFromCenter > DISK_INNER && distFromCenter < DISK_OUTER) {
+                        // We hit the disk! Calculate color/glow
+                        
+                        // Swirling animation
+                        float angle = atan(hitP.z, hitP.x) + u_time * (3.0 / distFromCenter);
+                        vec2 polarUV = vec2(distFromCenter, angle * 2.0);
+                        
+                        // Noise texture for gas
+                        float gas = fbm(polarUV * 3.0);
+                        
+                        // Fade edges of the disk
+                        float edgeFade = smoothstep(DISK_INNER, DISK_INNER + 0.5, distFromCenter) * smoothstep(DISK_OUTER, DISK_OUTER - 1.0, distFromCenter);
+                        
+                        // Add glow to our accumulator. 
+                        // Because light paths overlap due to bending, this creates the halo effect!
+                        diskGlow += gas * edgeFade * 0.8;
+                    }
+                }
+
+                // If ray escapes far away, draw stars
+                if (r > 20.0) {
+                    // Simple background stars based on the final bent direction
+                    float star = hash(dir.xy * 123.456);
+                    if (star > 0.99) col += vec3(1.0); 
+
+                    break;
+                }
+            }
+
+            // Add the accumulated disk glow
+            // Color profile: Hot orange/yellow inside, fading to red/black
+            vec3 diskColor = vec3(1.0, 0.6, 0.2) * diskGlow;
+            diskColor = mix(diskColor, vec3(1.0, 0.9, 0.6), diskGlow * 0.3); // Core gets white hot
+            
+            col += diskColor;
+
+
+            // Post-processing: Tone mapping to make brights look like glowing light
+            col = col / (1.0 + col); // Reinhard tone mapping
+            col = pow(col, vec3(1.0/2.2)); // Gamma correction
+
+            gl_FragColor = vec4(col, 1.0);
+        }
+    </script>
+
+    <script>
+        // Boilerplate WebGL setup
+        const canvas = document.getElementById("glcanvas");
+        const gl = canvas.getContext("webgl");
+
+        if (!gl) {
+            alert("WebGL not supported! Please use a modern browser.");
+            throw new Error("WebGL not supported");
+        }
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            gl.viewport(0, 0, canvas.width, canvas.height);
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // Compile Shader Function
+        function createShader(gl, type, source) {
+            const shader = gl.createShader(type);
+            gl.shaderSource(shader, source);
+            gl.compileShader(shader);
+            if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+                console.error("Shader compile error:", gl.getShaderInfoLog(shader));
+                gl.deleteShader(shader);
+                return null;
+            }
+            return shader;
+        }
+
+        const vsSource = document.getElementById("vertex-shader").text;
+        const fsSource = document.getElementById("fragment-shader").text;
+
+        const vertexShader = createShader(gl, gl.VERTEX_SHADER, vsSource);
+        const fragmentShader = createShader(gl, gl.FRAGMENT_SHADER, fsSource);
+
+        if (!vertexShader || !fragmentShader) {
+            alert("Failed to compile shaders. Check console for errors.");
+            throw new Error("Shader compilation failed");
+        }
+
+        const program = gl.createProgram();
+        gl.attachShader(program, vertexShader);
+        gl.attachShader(program, fragmentShader);
+        gl.linkProgram(program);
+
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+            console.error("Program link error:", gl.getProgramInfoLog(program));
+            alert("Failed to link shader program. Check console for errors.");
+            throw new Error("Program linking failed");
+        }
+
+        gl.useProgram(program);
+
+        // Set up full screen quad
+        const positionBuffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+            -1.0, -1.0,  1.0, -1.0, -1.0,  1.0,
+            -1.0,  1.0,  1.0, -1.0,  1.0,  1.0
+        ]), gl.STATIC_DRAW);
+
+        const positionLocation = gl.getAttribLocation(program, "position");
+        gl.enableVertexAttribArray(positionLocation);
+        gl.vertexAttribPointer(positionLocation, 2, gl.FLOAT, false, 0, 0);
+
+        // Uniforms
+        const resolutionLoc = gl.getUniformLocation(program, "u_resolution");
+        const timeLoc = gl.getUniformLocation(program, "u_time");
+        const mouseLoc = gl.getUniformLocation(program, "u_mouse");
+
+        let mouseX = 0, mouseY = 0;
+        let isDragging = false;
+
+        // Mouse Listeners for Camera Control
+        canvas.addEventListener('mousedown', () => isDragging = true);
+        window.addEventListener('mouseup', () => isDragging = false);
+        window.addEventListener('mousemove', (e) => {
+            if (isDragging) {
+                mouseX = e.clientX;
+                mouseY = e.clientY;
+            }
+        });
+
+        // Touch support for mobile
+        canvas.addEventListener('touchstart', (e) => {
+            isDragging = true;
+            mouseX = e.touches[0].clientX;
+            mouseY = e.touches[0].clientY;
+        });
+        window.addEventListener('touchend', () => isDragging = false);
+        window.addEventListener('touchmove', (e) => {
+            if (isDragging) {
+                mouseX = e.touches[0].clientX;
+                mouseY = e.touches[0].clientY;
+            }
+        });
+
+
+        // Render Loop
+        function render(time) {
+            time *= 0.001; // Convert to seconds
+
+            gl.uniform2f(resolutionLoc, canvas.width, canvas.height);
+            gl.uniform1f(timeLoc, time);
+            gl.uniform2f(mouseLoc, mouseX, canvas.height - mouseY);
+
+            gl.drawArrays(gl.TRIANGLES, 0, 6);
+            requestAnimationFrame(render);
+        }
+
+        // Initialize mouse in the center
+        mouseX = window.innerWidth / 2;
+        mouseY = window.innerHeight * 0.4;
+        
+        requestAnimationFrame(render);
+    </script>
+</body>
+</html>
