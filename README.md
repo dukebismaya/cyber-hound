@@ -1,4 +1,4 @@
-# 🐕 CyberHound v2.0 - Professional Digital Forensics
+# 🛡️ CyberHound v2.0 - Professional Digital Forensics
 
 <div align="center">
 
@@ -191,7 +191,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 <div align="center">
 
-**🐕 CyberHound v2.0** | Professional Digital Forensics
+**🛡️ CyberHound v2.0** | Professional Digital Forensics
 
 *Built for investigators, by investigators.*
 

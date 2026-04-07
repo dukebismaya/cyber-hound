@@ -25,7 +25,7 @@ HAS_REPORTLAB = importlib.util.find_spec("reportlab") is not None
 # ─────────────────────────────────────────────────────────────────────────────
 st.set_page_config(
     page_title="CyberHound v2.0 | Digital Forensics",
-    page_icon="🐕",
+    page_icon="🛡️",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -112,7 +112,6 @@ st.markdown("""
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
         animation: gradient-shift 3s ease infinite;
-        text-shadow: 0 0 40px rgba(0, 212, 255, 0.5);
         margin-bottom: 0.5rem;
         letter-spacing: 4px;
     }
@@ -559,7 +558,7 @@ with st.sidebar:
     # Logo and title
     st.markdown("""
         <div style="text-align: center; padding: 1rem 0;">
-            <div class="cyber-logo-icon" style="font-size: 3rem; margin-bottom: 0.5rem;">🐕</div>
+            <div class="cyber-logo-icon" style="font-size: 3rem; margin-bottom: 0.5rem;">🛡️</div>
             <div class="cyber-glitch-text" style="font-family: 'Orbitron', sans-serif; font-size: 1.5rem; 
                         font-weight: 900; color: #00d4ff; letter-spacing: 2px;">
                 CYBERHOUND
@@ -623,7 +622,7 @@ with st.sidebar:
 # Main Header
 # ─────────────────────────────────────────────────────────────────────────────
 st.markdown("""
-    <div class="cyber-header"><span class="cyber-logo-icon" style="font-size: 0.8em; margin-right: 15px;">🐕</span> CYBERHOUND</div>
+    <div class="cyber-header"><span class="cyber-logo-icon" style="font-size: 0.8em; margin-right: 15px;">🛡️</span> CYBERHOUND</div>
     <div class="cyber-subtitle">[ ADVANCED MEDIA FORENSICS & TAMPERING DETECTION ]</div>
 """, unsafe_allow_html=True)
 
@@ -1181,7 +1180,7 @@ else:
     # Welcome screen when no file is uploaded
     st.markdown("""
         <div style="text-align: center; padding: 4rem 2rem;">
-            <div class="cyber-logo-icon" style="font-size: 5rem; margin-bottom: 1rem;">🐕</div>
+            <div class="cyber-logo-icon" style="font-size: 5rem; margin-bottom: 1rem;">🛡️</div>
             <div class="cyber-glitch-text" style="font-family: 'Orbitron', sans-serif; font-size: 1.5rem; color: #00d4ff; 
                         margin-bottom: 1rem; letter-spacing: 2px;">
                 AWAITING EVIDENCE
@@ -1224,7 +1223,7 @@ else:
 st.markdown("""
     <div class="cyber-footer">
         <div style="color: #00d4ff; font-family: 'Orbitron'; margin-bottom: 5px;">
-            <span class="cyber-logo-icon" style="font-size: 1.2em;">🐕</span> <span class="cyber-glitch-text">CYBERHOUND</span> v2.0
+            <span class="cyber-logo-icon" style="font-size: 1.2em;">🛡️</span> <span class="cyber-glitch-text">CYBERHOUND</span> v2.0
         </div>
         <div>
             Professional Digital Forensics Tool | For Investigative Purposes Only<br/>

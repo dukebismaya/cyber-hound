@@ -311,7 +311,7 @@ class ForensicReportGenerator:
         
         # Title
         self.elements.append(Paragraph(
-            "🔍 CYBERHOUND",
+            "🛡️ CYBERHOUND",
             self.styles['CyberTitle']
         ))
         
