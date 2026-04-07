@@ -4,7 +4,7 @@
 
 **Professional Digital Forensics & Media Tampering Detection Platform**
 
-*Version 2.0 | Built by Bismaya Labs*
+*Version 2.0 | Built by Bismaya & Team*
 
 ---
 
