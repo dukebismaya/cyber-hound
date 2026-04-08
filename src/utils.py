@@ -165,6 +165,17 @@ SUPPORTED_VIDEO_FORMATS = {
     '.m4v': 'MPEG-4',
 }
 
+# Audio format support
+SUPPORTED_AUDIO_FORMATS = {
+    '.mp3': 'MP3',
+    '.wav': 'WAV',
+    '.aac': 'AAC',
+    '.flac': 'FLAC',
+    '.ogg': 'OGG',
+    '.m4a': 'M4A',
+    '.wma': 'Windows Media Audio',
+}
+
 
 def is_supported_image(file_path: str | Path) -> bool:
     """Check if file is a supported image format."""
@@ -178,6 +189,12 @@ def is_supported_video(file_path: str | Path) -> bool:
     return ext in SUPPORTED_VIDEO_FORMATS
 
 
+def is_supported_audio(file_path: str | Path) -> bool:
+    """Check if file is a supported audio format."""
+    ext = Path(file_path).suffix.lower()
+    return ext in SUPPORTED_AUDIO_FORMATS
+
+
 def get_format_type(file_path: str | Path) -> str:
     """Get the format type of a file."""
     ext = Path(file_path).suffix.lower()
@@ -185,6 +202,8 @@ def get_format_type(file_path: str | Path) -> str:
         return SUPPORTED_IMAGE_FORMATS[ext]
     if ext in SUPPORTED_VIDEO_FORMATS:
         return SUPPORTED_VIDEO_FORMATS[ext]
+    if ext in SUPPORTED_AUDIO_FORMATS:
+        return SUPPORTED_AUDIO_FORMATS[ext]
     return "Unknown"
 
 

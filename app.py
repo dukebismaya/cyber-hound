@@ -576,13 +576,20 @@ with st.sidebar:
     st.markdown("#### 📁 UPLOAD EVIDENCE")
     uploaded_file = st.file_uploader(
         "Select media file for analysis",
-        type=["jpg", "jpeg", "png", "gif", "bmp", "webp", "tiff", "tif"],
-        help="Supported: JPG, PNG, GIF, BMP, WebP, TIFF"
+        type=["jpg", "jpeg", "png", "gif", "bmp", "webp", "tiff", "tif", "mp4", "mov", "avi", "mkv", "mp3", "wav", "aac", "flac"],
+        help="Supported: Images (JPG, PNG, GIF, BMP, WebP, TIFF), Video (MP4, MOV, AVI, MKV), Audio (MP3, WAV, AAC, FLAC)"
     )
-    
+
     if uploaded_file:
-        st.success(f"✓ {uploaded_file.name}")
-        st.image(uploaded_file, use_container_width=True)
+        from src.utils import is_supported_image, is_supported_video, is_supported_audio
+        if is_supported_image(uploaded_file.name):
+            st.image(uploaded_file, use_container_width=True)
+        elif is_supported_video(uploaded_file.name):
+            st.video(uploaded_file)
+        elif is_supported_audio(uploaded_file.name):
+            st.audio(uploaded_file)
+        else:
+            st.warning("File format preview not supported", icon="⚠️")
         uploaded_file.seek(0)  # Reset file pointer
     
     st.divider()
@@ -649,9 +656,22 @@ if uploaded_file:
             results = {}
             
             # Core analysis
-            st.write("📊 Extracting EXIF metadata...")
-            from src.exif_parser import parse_exif
-            results['exif_data'] = parse_exif(tmp_path)
+            from src.utils import is_supported_image, get_file_info
+            is_img = is_supported_image(tmp_path)
+            
+            if is_img:
+                st.write("📊 Extracting EXIF metadata...")
+                from src.exif_parser import parse_exif
+                results['exif_data'] = parse_exif(tmp_path)
+            else:
+                st.write("📊 Extracting file metadata...")
+                results['exif_data'] = {
+                    "has_exif": False,
+                    "file_info": get_file_info(tmp_path),
+                    "basic_info": {},
+                    "exif_data": {},
+                    "gps_data": {},
+                }
 
             st.write("🔬 Analyzing binary structure...")
             from src.hex_analyzer import analyze_hex
@@ -666,23 +686,23 @@ if uploaded_file:
             from src.utils import generate_hashes
             results['hashes'] = generate_hashes(tmp_path)
 
-            # Optional analyses
-            if run_ela:
+            # Optional analyses (Only for images)
+            if run_ela and is_img:
                 st.write("🖼️ Performing Error Level Analysis...")
                 from src.ela_analyzer import perform_ela
                 results['ela'] = perform_ela(tmp_path)
 
-            if run_thumb:
+            if run_thumb and is_img:
                 st.write("🔎 Analyzing thumbnail data...")
                 from src.thumbnail_forensics import analyze_thumbnail
                 results['thumbnail'] = analyze_thumbnail(tmp_path)
 
-            if run_ai:
-                st.write("🤖 Detecting AI generation signatures...")        
+            if run_ai and is_img:
+                st.write("🤖 Detecting AI generation signatures...")
                 from src.ai_detector import detect_ai_image
                 results['ai_detection'] = detect_ai_image(tmp_path)
 
-            if run_noise:
+            if run_noise and is_img:
                 st.write("📈 Analyzing noise patterns...")
                 from src.ela_analyzer import analyze_noise
             st.session_state.results = results

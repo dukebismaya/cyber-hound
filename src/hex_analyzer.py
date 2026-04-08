@@ -13,8 +13,8 @@ from enum import Enum
 # Magic Bytes Definitions
 # ─────────────────────────────────────────────────────────────────────────────
 
-class ImageFormat(Enum):
-    """Supported image formats with their magic byte signatures."""
+class SupportedFormat(Enum):
+    """Supported multimedia formats with their magic byte signatures."""
     JPEG = "JPEG"
     PNG = "PNG"
     GIF = "GIF"
@@ -22,20 +22,57 @@ class ImageFormat(Enum):
     WEBP = "WEBP"
     TIFF_LE = "TIFF (Little Endian)"
     TIFF_BE = "TIFF (Big Endian)"
+    
+    # Video Formats
+    MP4 = "MP4"
+    MOV = "QuickTime"
+    AVI = "AVI"
+    MKV = "Matroska"
+    WEBM = "WebM"
+    FLV = "Flash Video"
+
+    # Audio Formats
+    MP3 = "MP3"
+    WAV = "WAVE"
+    FLAC = "FLAC"
+    OGG = "OGG"
+    AAC = "AAC"
+    WMA = "Windows Media Audio"
+    M4A = "M4A"
+
     UNKNOWN = "Unknown"
 
 
-# Magic bytes signatures for common image formats
+# Magic bytes signatures for common image/media formats
 # Format: (bytes_sequence, offset, format_type)
 MAGIC_SIGNATURES = [
-    (b'\xFF\xD8\xFF', 0, ImageFormat.JPEG),           # JPEG: FF D8 FF
-    (b'\x89PNG\r\n\x1a\n', 0, ImageFormat.PNG),       # PNG: 89 50 4E 47 0D 0A 1A 0A
-    (b'GIF87a', 0, ImageFormat.GIF),                  # GIF87a
-    (b'GIF89a', 0, ImageFormat.GIF),                  # GIF89a
-    (b'BM', 0, ImageFormat.BMP),                      # BMP: 42 4D
-    (b'RIFF', 0, ImageFormat.WEBP),                   # WEBP: RIFF....WEBP (check WEBP at offset 8)
-    (b'II\x2A\x00', 0, ImageFormat.TIFF_LE),          # TIFF Little Endian
-    (b'MM\x00\x2A', 0, ImageFormat.TIFF_BE),          # TIFF Big Endian
+    (b'\xFF\xD8\xFF', 0, SupportedFormat.JPEG),           # JPEG: FF D8 FF
+    (b'\x89PNG\r\n\x1a\n', 0, SupportedFormat.PNG),       # PNG: 89 50 4E 47 0D 0A 1A 0A
+    (b'GIF87a', 0, SupportedFormat.GIF),                  # GIF87a
+    (b'GIF89a', 0, SupportedFormat.GIF),                  # GIF89a
+    (b'BM', 0, SupportedFormat.BMP),                      # BMP: 42 4D
+    (b'RIFF', 0, SupportedFormat.WEBP),                   # WEBP: RIFF....WEBP (check WEBP at offset 8)
+    (b'II\x2A\x00', 0, SupportedFormat.TIFF_LE),          # TIFF Little Endian
+    (b'MM\x00\x2A', 0, SupportedFormat.TIFF_BE),          # TIFF Big Endian
+    
+    # Video Signatures - ftyp box is at offset 4 (after 4-byte size), handled specially
+    (b'ftyp', 4, SupportedFormat.MP4),                    # ISO Base Media / MP4 (brand checked in logic)
+    (b'RIFF', 0, SupportedFormat.AVI),                    # Needs 'AVI ' at offset 8 (handled via logic)
+    (b'\x1A\x45\xDF\xA3', 0, SupportedFormat.MKV),
+    (b'\x1A\x45\xDF\xA3', 0, SupportedFormat.WEBM),       # MKV and WebM share EBML header
+    (b'FLV\x01', 0, SupportedFormat.FLV),
+    
+    # Audio Signatures
+    (b'ID3', 0, SupportedFormat.MP3),
+    (b'\xFF\xFB', 0, SupportedFormat.MP3),                # MP3 without ID3
+    (b'\xFF\xF3', 0, SupportedFormat.MP3),
+    (b'\xFF\xF2', 0, SupportedFormat.MP3),
+    (b'RIFF', 0, SupportedFormat.WAV),                    # Needs 'WAVE' at offset 8 (handled via logic)
+    (b'fLaC', 0, SupportedFormat.FLAC),
+    (b'OggS', 0, SupportedFormat.OGG),
+    (b'\xFF\xF1', 0, SupportedFormat.AAC),                # AAC ADTS frame sync
+    (b'\xFF\xF9', 0, SupportedFormat.AAC),                # AAC ADTS frame sync
+    (b'\x30\x26\xB2\x75', 0, SupportedFormat.WMA),        # ASF/WMA header GUID
 ]
 
 
@@ -128,12 +165,12 @@ class HexAnalyzer:
                 "size_bytes": len(data),
             },
             "magic_bytes": format_info,
-            "format_verified": format_info["detected_format"] != ImageFormat.UNKNOWN.value,
+            "format_verified": format_info["detected_format"] != SupportedFormat.UNKNOWN.value,
             "extension_mismatch": self._check_extension_mismatch(format_info),
         }
         
         # JPEG-specific analysis
-        if format_info["detected_format"] == ImageFormat.JPEG.value:
+        if format_info["detected_format"] == SupportedFormat.JPEG.value:
             result["jpeg_analysis"] = self._analyze_jpeg()
         else:
             result["jpeg_analysis"] = None
@@ -159,7 +196,7 @@ class HexAnalyzer:
         result = {
             "raw_bytes_hex": header[:8].hex().upper(),
             "raw_bytes_display": " ".join(f"{b:02X}" for b in header[:8]),
-            "detected_format": ImageFormat.UNKNOWN.value,
+            "detected_format": SupportedFormat.UNKNOWN.value,
             "signature_valid": False,
         }
         
@@ -167,13 +204,43 @@ class HexAnalyzer:
         for signature, offset, format_type in MAGIC_SIGNATURES:
             if self._data[offset:offset + len(signature)] == signature:
                 # Special handling for WEBP (need to verify "WEBP" at offset 8)
-                if format_type == ImageFormat.WEBP:
+                if format_type == SupportedFormat.WEBP:
                     if self._data[8:12] != b'WEBP':
                         continue
-                
+                # Special handling for AVI (needs "AVI " at offset 8)
+                elif format_type == SupportedFormat.AVI:
+                    if self._data[8:12] != b'AVI ':
+                        continue
+                # Special handling for WAV (needs "WAVE" at offset 8)
+                elif format_type == SupportedFormat.WAV:
+                    if self._data[8:12] != b'WAVE':
+                        continue
+                # Special handling for MP4/MOV - detect brand at offset 8
+                elif format_type == SupportedFormat.MP4:
+                    brand = self._data[8:12]
+                    # QuickTime brand indicates MOV
+                    if brand == b'qt  ':
+                        result["detected_format"] = SupportedFormat.MOV.value
+                        result["signature_valid"] = True
+                        result["signature_hex"] = (signature + brand).hex().upper()
+                        result["ftyp_brand"] = brand.decode('latin-1', errors='replace').strip()
+                        return result
+                    # M4A brand indicates audio-only MP4
+                    elif brand in (b'M4A ', b'M4B ', b'M4P '):
+                        result["detected_format"] = SupportedFormat.MP4.value
+                        result["signature_valid"] = True
+                        result["signature_hex"] = (signature + brand).hex().upper()
+                        result["ftyp_brand"] = brand.decode('latin-1', errors='replace').strip()
+                        result["is_audio_container"] = True
+                        return result
+
                 result["detected_format"] = format_type.value
                 result["signature_valid"] = True
                 result["signature_hex"] = signature.hex().upper()
+                # For ftyp-based formats, also store the brand
+                if signature == b'ftyp' and len(self._data) >= 12:
+                    brand = self._data[8:12]
+                    result["ftyp_brand"] = brand.decode('latin-1', errors='replace').strip()
                 break
         
         return result
@@ -189,14 +256,27 @@ class HexAnalyzer:
         
         # Map extensions to expected formats
         extension_map = {
-            ".jpg": ImageFormat.JPEG.value,
-            ".jpeg": ImageFormat.JPEG.value,
-            ".png": ImageFormat.PNG.value,
-            ".gif": ImageFormat.GIF.value,
-            ".bmp": ImageFormat.BMP.value,
-            ".webp": ImageFormat.WEBP.value,
-            ".tif": [ImageFormat.TIFF_LE.value, ImageFormat.TIFF_BE.value],
-            ".tiff": [ImageFormat.TIFF_LE.value, ImageFormat.TIFF_BE.value],
+            ".jpg": SupportedFormat.JPEG.value,
+            ".jpeg": SupportedFormat.JPEG.value,
+            ".png": SupportedFormat.PNG.value,
+            ".gif": SupportedFormat.GIF.value,
+            ".bmp": SupportedFormat.BMP.value,
+            ".webp": SupportedFormat.WEBP.value,
+            ".tif": [SupportedFormat.TIFF_LE.value, SupportedFormat.TIFF_BE.value],
+            ".tiff": [SupportedFormat.TIFF_LE.value, SupportedFormat.TIFF_BE.value],
+            ".mp4": SupportedFormat.MP4.value,
+            ".aac": SupportedFormat.AAC.value,
+            ".mov": SupportedFormat.MOV.value,
+            ".avi": SupportedFormat.AVI.value,
+            ".mkv": SupportedFormat.MKV.value,
+            ".webm": [SupportedFormat.WEBM.value, SupportedFormat.MKV.value],
+            ".flv": SupportedFormat.FLV.value,
+            ".mp3": SupportedFormat.MP3.value,
+            ".wav": SupportedFormat.WAV.value,
+            ".flac": SupportedFormat.FLAC.value,
+            ".ogg": SupportedFormat.OGG.value,
+            ".m4a": [SupportedFormat.MP4.value, SupportedFormat.M4A.value],  # M4A uses MP4 container
+            ".wma": SupportedFormat.WMA.value,
         }
         
         expected = extension_map.get(extension)
@@ -218,7 +298,7 @@ class HexAnalyzer:
             "mismatch": not is_match,
             "expected_format": expected if not isinstance(expected, list) else expected[0],
             "actual_format": detected,
-            "is_suspicious": not is_match and detected != ImageFormat.UNKNOWN.value,
+            "is_suspicious": not is_match and detected != SupportedFormat.UNKNOWN.value,
             "message": "Extension matches content" if is_match else f"Extension '{extension}' but content is {detected}",
         }
     
